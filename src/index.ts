@@ -16,9 +16,10 @@ import {
   scaffold,
   installDeps,
   type SelectedFeatures,
+  type AuthProvider,
 } from "./scaffold";
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 const SUPPORTED_PMS = ["bun", "npm", "pnpm", "yarn"] as const;
 type PackageManager = (typeof SUPPORTED_PMS)[number];
 
@@ -27,6 +28,14 @@ const FEATURE_FLAGS = {
   posthog: { label: "PostHog", hint: "Product analytics" },
   playwright: { label: "Playwright", hint: "E2E testing" },
   framer: { label: "Framer Motion", hint: "Animation library" },
+  auth: { label: "Auth", hint: "Login, register, route guards" },
+  orval: { label: "OpenAPI/Orval", hint: "Type-safe API client from spec" },
+  mock: { label: "Mock API", hint: "In-memory fixtures for offline dev" },
+} as const;
+
+const AUTH_PROVIDERS = {
+  jwt: { label: "JWT (email/password, localStorage)", hint: "simple" },
+  kratos: { label: "Ory Kratos (flow-based, cookie session)", hint: "production" },
 } as const;
 
 function showHelp() {
@@ -51,6 +60,9 @@ ${pc.underline("Options:")}
       --posthog           Include PostHog analytics
       --playwright        Include Playwright E2E testing
       --framer            Include Framer Motion animations
+      --auth <provider>   Auth system (jwt | kratos)
+      --orval             OpenAPI/Orval codegen pipeline
+      --mock              Mock API layer for offline dev
 
 ${pc.underline("Default stack (always included):")}
   ${pc.dim("Vite")} + ${pc.dim("React 19")} + ${pc.dim("TypeScript")}
@@ -97,6 +109,9 @@ function parseArgs(argv: string[]): ParsedArgs {
       posthog: false,
       playwright: false,
       framer: false,
+      auth: null,
+      orval: false,
+      mock: false,
     },
   };
 
@@ -141,6 +156,22 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       case "--framer":
         result.features.framer = true;
+        break;
+      case "--auth":
+        const provider = args[++i];
+        if (!provider || !["jwt", "kratos"].includes(provider)) {
+          console.error(
+            pc.red(`Invalid auth provider "${provider}". Use: jwt, kratos`),
+          );
+          process.exit(1);
+        }
+        result.features.auth = provider as AuthProvider;
+        break;
+      case "--orval":
+        result.features.orval = true;
+        break;
+      case "--mock":
+        result.features.mock = true;
         break;
       default:
         if (!arg.startsWith("-")) {
@@ -221,7 +252,27 @@ async function interactiveFlow(
     posthog: optional.includes("posthog"),
     playwright: optional.includes("playwright"),
     framer: optional.includes("framer"),
+    orval: optional.includes("orval"),
+    mock: optional.includes("mock"),
+    auth: null,
   };
+
+  if (optional.includes("auth")) {
+    const provider = await select({
+      message: "Auth provider:",
+      options: Object.entries(AUTH_PROVIDERS).map(([key, info]) => ({
+        value: key,
+        label: info.label,
+        hint: info.hint,
+      })),
+      initialValue: presets.features.auth ?? "jwt",
+    });
+    if (isCancel(provider)) {
+      cancel("Cancelled.");
+      process.exit(0);
+    }
+    features.auth = provider as AuthProvider;
+  }
 
   return { name, pm: pm as string, features };
 }
@@ -250,6 +301,9 @@ function printFeatureSummary(features: SelectedFeatures) {
   if (features.posthog) console.log(`  ${pc.green("✓")} PostHog`);
   if (features.playwright) console.log(`  ${pc.green("✓")} Playwright`);
   if (features.framer) console.log(`  ${pc.green("✓")} Framer Motion`);
+  if (features.auth) console.log(`  ${pc.green("✓")} Auth (${features.auth})`);
+  if (features.orval) console.log(`  ${pc.green("✓")} OpenAPI/Orval`);
+  if (features.mock) console.log(`  ${pc.green("✓")} Mock API`);
   console.log();
 }
 

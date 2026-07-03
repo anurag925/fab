@@ -116,7 +116,8 @@ coverage
 .DS_Store
 *.tsbuildinfo
 playwright-report
-test-results`,
+test-results
+src/api/generated.ts`,
 
     ".env.example": `VITE_API_URL=http://localhost:3000/api`,
 

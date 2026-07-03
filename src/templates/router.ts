@@ -2,17 +2,6 @@ import type { Template } from "./types";
 
 export const router: Template = {
   files: {
-    "src/router.tsx": `import { Routes, Route } from "react-router";
-import { HomePage } from "@/pages/home";
-
-export function Router() {
-  return (
-    <Routes>
-      <Route path="/" element={<HomePage />} />
-    </Routes>
-  );
-}`,
-
     "src/pages/home.tsx": `import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Github } from "lucide-react";
